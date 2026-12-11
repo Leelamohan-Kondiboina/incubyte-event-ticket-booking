@@ -1,15 +1,15 @@
+
 from fastapi import APIRouter, Depends, HTTPException
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from sqlalchemy.orm import Session
 from passlib.context import CryptContext
+from datetime import datetime, timedelta, timezone
+from jose import jwt, JWTError
+import os
 
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import UserCreate, UserResponse
-from fastapi.security import OAuth2PasswordRequestForm
-from fastapi.responses import JSONResponse
-from datetime import datetime, timedelta, timezone
-from jose import jwt
-import os
 
 router = APIRouter(
     prefix="/api/auth",
@@ -21,10 +21,28 @@ pwd_context = CryptContext(
     deprecated="auto"
 )
 
+oauth2_scheme = OAuth2PasswordBearer(
+    tokenUrl="/api/auth/login"
+)
 
-@router.post("/register", response_model=UserResponse, status_code=201)
-def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
+SECRET_KEY = os.getenv(
+    "SECRET_KEY",
+    "development-only-secret-change-before-deployment"
+)
 
+ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+
+
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=201
+)
+def register_user(
+    user_data: UserCreate,
+    db: Session = Depends(get_db)
+):
     existing_user = db.query(User).filter(
         User.email == user_data.email
     ).first()
@@ -35,12 +53,15 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
             detail="Email already registered"
         )
 
-    hashed_password = pwd_context.hash(user_data.password)
+    hashed_password = pwd_context.hash(
+        user_data.password
+    )
 
     new_user = User(
         name=user_data.name,
         email=user_data.email,
-        password=hashed_password
+        password=hashed_password,
+        role="customer"
     )
 
     db.add(new_user)
@@ -48,12 +69,6 @@ def register_user(user_data: UserCreate, db: Session = Depends(get_db)):
     db.refresh(new_user)
 
     return new_user
-SECRET_KEY = os.getenv(
-    "SECRET_KEY",
-    "development-only-secret-change-before-deployment"
-)
-ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
 
 def create_access_token(data: dict):
@@ -65,7 +80,11 @@ def create_access_token(data: dict):
 
     to_encode.update({"exp": expire})
 
-    return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return jwt.encode(
+        to_encode,
+        SECRET_KEY,
+        algorithm=ALGORITHM
+    )
 
 
 @router.post("/login")
@@ -78,7 +97,8 @@ def login_user(
     ).first()
 
     if not user or not pwd_context.verify(
-        form_data.password, user.password
+        form_data.password,
+        user.password
     ):
         raise HTTPException(
             status_code=401,
@@ -93,3 +113,50 @@ def login_user(
         "access_token": access_token,
         "token_type": "bearer"
     }
+
+
+def get_current_user(
+    token: str = Depends(oauth2_scheme),
+    db: Session = Depends(get_db)
+):
+    credentials_exception = HTTPException(
+        status_code=401,
+        detail="Could not validate credentials",
+        headers={"WWW-Authenticate": "Bearer"}
+    )
+
+    try:
+        payload = jwt.decode(
+            token,
+            SECRET_KEY,
+            algorithms=[ALGORITHM]
+        )
+
+        email = payload.get("sub")
+
+        if email is None:
+            raise credentials_exception
+
+    except JWTError:
+        raise credentials_exception
+
+    user = db.query(User).filter(
+        User.email == email
+    ).first()
+
+    if user is None:
+        raise credentials_exception
+
+    return user
+
+
+def get_current_admin(
+    current_user: User = Depends(get_current_user)
+):
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=403,
+            detail="Admin access required"
+        )
+
+    return current_user

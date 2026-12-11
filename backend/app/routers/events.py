@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models.event import Event
-from app.schemas.event import EventCreate, EventResponse
+from app.schemas.event import EventCreate, EventUpdate, EventResponse
+from app.routers.auth import get_current_admin
 
 router = APIRouter(
     prefix="/api/events",
@@ -17,7 +18,8 @@ router = APIRouter(
 @router.post("/", response_model=EventResponse, status_code=201)
 def create_event(
     event_data: EventCreate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    admin=Depends(get_current_admin)
 ):
     existing_event = db.query(Event).filter(
         Event.event_code == event_data.event_code
@@ -85,8 +87,73 @@ def list_upcoming_events(
             | (Event.category.ilike(search_term))
         )
 
-    upcoming_events = query.order_by(
+    return query.order_by(
         Event.event_datetime.asc()
     ).all()
 
-    return upcoming_events
+
+@router.put("/{event_id}", response_model=EventResponse)
+def update_event(
+    event_id: int,
+    event_data: EventUpdate,
+    db: Session = Depends(get_db),
+    admin=Depends(get_current_admin)
+):
+    event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    event_datetime = event_data.event_datetime
+
+    if event_datetime.tzinfo is not None:
+        current_datetime = datetime.now(event_datetime.tzinfo)
+    else:
+        current_datetime = datetime.now()
+
+    if event_datetime <= current_datetime:
+        raise HTTPException(
+            status_code=400,
+            detail="Event date must be in the future"
+        )
+
+    event.name = event_data.name
+    event.venue = event_data.venue
+    event.category = event_data.category
+    event.event_datetime = event_data.event_datetime
+    event.ticket_price = event_data.ticket_price
+    event.available_seats = event_data.available_seats
+
+    db.commit()
+    db.refresh(event)
+
+    return event
+
+
+@router.delete("/{event_id}")
+def delete_event(
+    event_id: int,
+    db: Session = Depends(get_db),
+    admin=Depends(get_current_admin)
+):
+    event = db.query(Event).filter(
+        Event.id == event_id
+    ).first()
+
+    if event is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Event not found"
+        )
+
+    db.delete(event)
+    db.commit()
+
+    return {
+        "message": "Event deleted successfully"
+    }

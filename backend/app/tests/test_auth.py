@@ -1,22 +1,9 @@
-import pytest
+
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app.database import SessionLocal
 from app.models.user import User
-
-client = TestClient(app)
-
-
-@pytest.fixture(autouse=True)
-def clean_users():
-    db = SessionLocal()
-    db.query(User).delete()
-    db.commit()
-    db.close()
-from fastapi.testclient import TestClient
-
-from app.main import app
 
 client = TestClient(app)
 
@@ -39,6 +26,8 @@ def test_user_registration():
     assert data["email"] == "test@example.com"
     assert data["role"] == "customer"
     assert "password" not in data
+
+
 def test_duplicate_email_registration():
     user_data = {
         "name": "Test User",
@@ -59,6 +48,8 @@ def test_duplicate_email_registration():
     assert first_response.status_code == 201
     assert second_response.status_code == 400
     assert second_response.json()["detail"] == "Email already registered"
+
+
 def test_user_login():
     registration_response = client.post(
         "/api/auth/register",
@@ -82,6 +73,8 @@ def test_user_login():
     assert login_response.status_code == 200
     assert "access_token" in login_response.json()
     assert login_response.json()["token_type"] == "bearer"
+
+
 def test_login_with_wrong_password():
     client.post(
         "/api/auth/register",
@@ -102,3 +95,18 @@ def test_login_with_wrong_password():
 
     assert response.status_code == 401
     assert response.json()["detail"] == "Invalid email or password"
+
+
+def test_customer_cannot_register_as_admin():
+    response = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Fake Admin",
+            "email": "fakeadmin@example.com",
+            "password": "Admin@123",
+            "role": "admin"
+        }
+    )
+
+    assert response.status_code == 201
+    assert response.json()["role"] == "customer"
