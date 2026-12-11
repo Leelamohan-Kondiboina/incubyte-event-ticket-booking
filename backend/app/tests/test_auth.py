@@ -1,4 +1,5 @@
 
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -6,6 +7,36 @@ from app.database import SessionLocal
 from app.models.user import User
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def clean_database():
+    db = SessionLocal()
+
+    test_emails = [
+        "test@example.com",
+        "login@example.com",
+        "wrong@example.com",
+        "fakeadmin@example.com"
+    ]
+
+    db.query(User).filter(
+        User.email.in_(test_emails)
+    ).delete(synchronize_session=False)
+
+    db.commit()
+    db.close()
+
+    yield
+
+    db = SessionLocal()
+
+    db.query(User).filter(
+        User.email.in_(test_emails)
+    ).delete(synchronize_session=False)
+
+    db.commit()
+    db.close()
 
 
 def test_user_registration():
