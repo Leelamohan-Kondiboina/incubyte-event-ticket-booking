@@ -59,3 +59,46 @@ def test_duplicate_email_registration():
     assert first_response.status_code == 201
     assert second_response.status_code == 400
     assert second_response.json()["detail"] == "Email already registered"
+def test_user_login():
+    registration_response = client.post(
+        "/api/auth/register",
+        json={
+            "name": "Login User",
+            "email": "login@example.com",
+            "password": "Login@123"
+        }
+    )
+
+    assert registration_response.status_code == 201
+
+    login_response = client.post(
+        "/api/auth/login",
+        data={
+            "username": "login@example.com",
+            "password": "Login@123"
+        }
+    )
+
+    assert login_response.status_code == 200
+    assert "access_token" in login_response.json()
+    assert login_response.json()["token_type"] == "bearer"
+def test_login_with_wrong_password():
+    client.post(
+        "/api/auth/register",
+        json={
+            "name": "Wrong Password User",
+            "email": "wrong@example.com",
+            "password": "Correct@123"
+        }
+    )
+
+    response = client.post(
+        "/api/auth/login",
+        data={
+            "username": "wrong@example.com",
+            "password": "Wrong@123"
+        }
+    )
+
+    assert response.status_code == 401
+    assert response.json()["detail"] == "Invalid email or password"
