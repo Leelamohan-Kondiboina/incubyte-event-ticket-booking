@@ -1,0 +1,23 @@
+PROJECT: TDD Kata - Event Ticket Booking System
+TEST FRAMEWORK: Pytest
+PYTHON VERSION: 3.13.6
+
+TEST EXECUTION RESULT
+=====================
+Total tests collected: 30
+Passed: 30
+Failed: 0
+Errors: 0
+Warnings: 1
+
+Execution time: 13.17 seconds
+
+Test modules:
+- test_auth.py
+- test_bookings.py
+- test_events.py
+- test_main.py
+
+FINAL STATUS: ALL 30 TESTS PASSED
+
+Note: One Starlette deprecation warning was reported.
