@@ -1,7 +1,41 @@
 
+# Python virtual environment
 venv/
+.venv/
+
+# Python cache files
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+# Environment variables and secrets
 .env
+.env.*
+
+# Keep example environment file
+!.env.example
+
+# Database files
 *.db
+*.sqlite
+*.sqlite3
+
+# Node dependencies
+node_modules/
+
+# Vite build output
+dist/
+.vite/
+
+# Test and coverage reports
+.coverage
+htmlcov/
+coverage/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# IDE settings
+.vscode/
+.idea/
