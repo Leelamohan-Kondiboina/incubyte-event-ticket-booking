@@ -83,7 +83,7 @@ incubyte-event-ticket-booking/
 ### 1. Clone the Repository
 
 ```bash
-git clone <YOUR_GITHUB_REPOSITORY_URL>
+git clone https://github.com/Leelamohan-Kondiboina/incubyte-event-ticket-booking.git
 cd incubyte-event-ticket-booking
 ```
 
@@ -203,19 +203,30 @@ The database stores:
 
 ## My AI Usage
 
-AI tools were used as development assistance during the project.
+### AI Tool Used
+- ChatGPT (OpenAI)
 
-AI assistance included:
-- Understanding requirements
-- Discussing test cases and TDD workflow
-- Debugging errors
-- Reviewing implementation
-- Improving code structure
-- Preparing documentation
+### How I Used ChatGPT
 
-All implementation decisions, code execution, testing, and verification were performed as part of the development workflow.
+I used ChatGPT as an AI assistant throughout the development of this Event Ticket Booking System.
 
-Complete AI conversation exports are maintained separately in the `prompts/` directory where available.
+My usage included:
+
+- Understanding the assessment requirements and breaking the project into smaller development tasks.
+- Discussing backend architecture, API design, and database structure.
+- Understanding and applying Test-Driven Development (TDD), including the Red-Green-Refactor cycle.
+- Getting assistance with Python, FastAPI, SQLAlchemy, React.js, and Pytest implementation.
+- Understanding JWT authentication and authorization.
+- Working through booking validation, seat availability, cancellation, and database operations.
+- Troubleshooting development errors and improving project documentation.
+
+### My Reflection
+
+ChatGPT helped me understand technical concepts, troubleshoot errors, and approach development tasks more efficiently.
+
+I learned the importance of reviewing AI-generated suggestions instead of accepting them without verification. I used tests and application behaviour to check the implementation.
+
+I take responsibility for understanding the project, its implementation, and the technical decisions involved. I am prepared to explain the code, test cases, and overall architecture during the technical discussion.
 
 ## Screenshots
 
@@ -225,9 +236,13 @@ Application screenshots will be maintained in the `screenshots/` directory.
 
 - Dedicated admin dashboard in the frontend
 - Automated email booking confirmations
-- Improved concurrent booking handling
+- Integration with online payment gateways
 - Deployment to a cloud platform
 
 ## Author
 
 Developed as part of the Incubyte Software Craftsperson Apprenticeship assessment.
+
+**Leelamohan Kondiboina**
+
+M.Tech Student | Computer Science and Engineering
